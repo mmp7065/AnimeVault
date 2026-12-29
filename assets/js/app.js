@@ -75,28 +75,38 @@ async function loadEpisodeCatalog(anime){
    const oldSeason=oldBySeason.get(si+1)||{};
    const oldEpisodes=Array.isArray(oldSeason.episodes)?oldSeason.episodes:[];
    const oldByNo=new Map(oldEpisodes.map((x,i)=>[Number(x.number||i+1),x]));
+   // Títulos PT-BR confirmados em páginas oficiais da Crunchyroll.
+   // Quando não houver título oficial localizado, manter o título original do catálogo;
+   // nunca substituir por tradução automática ou inventada.
+   const officialPtTitles={
+    horimiya:{
+     main:["Uma Pequena Casualidade","O Seu Outro Lado"],
+     piece:["Excursão escolar","Aula de culinária"]
+    },
+    dressup:{
+     main:["Alguém que vive no lado oposto do mesmo mundo que o meu","Quer começar a fazer isso logo?","Então, vamos sair?","Isso é da sua namorada?","O decote é o que importa mais, certo?"]
+    },
+    vinland:{
+     main:["Qualquer lugar, menos aqui","Espada"],
+     sequel:["Escravo","A Fazenda de Ketil"]
+    }
+   };
    const originalTitles=raw.map(ep=>String(ep.title||"").trim());
-   let translatedTitles=[];
-   try{
-    const batch=originalTitles.map((title,i)=>title||("Episódio "+String(i+1).padStart(2,"0"))).join("\n");
-    const translateUrl="https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=pt&dt=t&q="+encodeURIComponent(batch);
-    const translated=await request(translateUrl);
-    translatedTitles=(translated?.[0]||[]).map(part=>part?.[0]||"").join("").split("\n").map(x=>x.trim());
-   }catch(error){console.warn("Episode title translation unavailable",error)}
+   const verifiedTitles=officialPtTitles[anime.key]?.[entry.kind==="piece"?"piece":entry.kind==="sequel"?"sequel":"main"]||[];
    const eps=raw.map((ep,i)=>{
     const old=oldByNo.get(i+1)||{};
-    const translatedName=translatedTitles[i]||"";
+    const officialName=verifiedTitles[i]||"";
     const fallback=originalTitles[i]||("Episódio "+String(i+1).padStart(2,"0"));
-    return {number:i+1,name:translatedName||fallback,originalTitle:ep.title||"",description:ep.synopsis||"Sinopse não disponível no catálogo.",image:ep.images?.jpg?.image_url||anime.cover||"",url:old.url||""};
+    return {number:i+1,name:officialName||fallback,originalTitle:ep.title||"",description:ep.synopsis||"Sinopse não disponível no catálogo.",image:ep.images?.jpg?.image_url||anime.cover||"",url:old.url||""};
    });
    if(eps.length)seasons.push({number:si+1,title:anime.key==="horimiya"?(entry.kind==="piece"?"Horimiya: The Missing Pieces — Temporada 2":"Horimiya — Temporada 1"):"Temporada "+(si+1),sourceTitle:entry.title,animeId:entry.id,episodes:eps});
   }
   if(!seasons.length)throw new Error("Nenhuma temporada com episódios foi encontrada.");
-  anime.seasons=seasons;anime.episodes=seasons.flatMap(x=>x.episodes);anime.episodeCatalogVersion=5;anime.episodesLoading=false;persist();
+  anime.seasons=seasons;anime.episodes=seasons.flatMap(x=>x.episodes);anime.episodeCatalogVersion=6;anime.episodesLoading=false;persist();
   if(activeDetail?.key===anime.key)renderDetailEpisodes(anime);
  }catch(e){fail(e.name==="AbortError"?"A consulta demorou demais. Tente novamente.":e.message||"Falha ao carregar episódios.") }
 }
-function openDetail(a){selectedEpisodeSeason=0;activeDetail=a;$("#detail-title").textContent=a.title;$("#detail-format").textContent=a.format==="MOVIE"?"FILME":a.format==="OVA"?"OVA / ESPECIAL":"SÉRIE DE ANIME";$("#detail-cover").src=a.cover||"";$("#detail-cover").alt="Capa de "+a.title;$("#detail-banner").style.backgroundImage=a.banner?`url("${a.banner}")`:"linear-gradient(130deg,#43365f,#17263d)";$("#detail-tags").innerHTML=a.genres.map(g=>`<span class="genre">${esc(g)}</span>`).join("");const streamLinks=(a.externalLinks||[]).filter(x=>x.type==="STREAMING");$("#detail-facts").innerHTML=[a.score?"★ "+(a.score/10).toFixed(1)+"/10":null,a.year,a.studio,a.episodesLabel].filter(Boolean).map(x=>`<span>${esc(x)}</span>`).join("")+(streamLinks.length?`<span>Onde procurar: ${streamLinks.map(x=>`<a href="${esc(x.url)}" target="_blank" rel="noreferrer" style="color:#c4b5ef">${esc(x.site)}</a>`).join(" · ")}</span>`:"<span>Streaming: confirme a disponibilidade na sua região.</span>");$("#detail-description").textContent=a.description||"Sinopse ainda não disponível no catálogo.";renderDetailEpisodes(a);if(!Array.isArray(a.episodes)||!a.episodes.length||a.episodeCatalogVersion!==5||(a.key==="horimiya"&&(!Array.isArray(a.seasons)||a.seasons.length<2)))loadEpisodeCatalog(a);$("#detail-status").textContent=a.watched?"Marcar como não assistido":"Marcar como assistido";const watch=$("#detail-watch");watch.href=a.watchUrl||"#";watch.hidden=!a.watchUrl;$("#detail-watch-config").hidden=!!a.watchUrl;$("#detail-anilist").href=a.url;$("#modal").hidden=false;document.body.style.overflow="hidden"}
+function openDetail(a){selectedEpisodeSeason=0;activeDetail=a;$("#detail-title").textContent=a.title;$("#detail-format").textContent=a.format==="MOVIE"?"FILME":a.format==="OVA"?"OVA / ESPECIAL":"SÉRIE DE ANIME";$("#detail-cover").src=a.cover||"";$("#detail-cover").alt="Capa de "+a.title;$("#detail-banner").style.backgroundImage=a.banner?`url("${a.banner}")`:"linear-gradient(130deg,#43365f,#17263d)";$("#detail-tags").innerHTML=a.genres.map(g=>`<span class="genre">${esc(g)}</span>`).join("");const streamLinks=(a.externalLinks||[]).filter(x=>x.type==="STREAMING");$("#detail-facts").innerHTML=[a.score?"★ "+(a.score/10).toFixed(1)+"/10":null,a.year,a.studio,a.episodesLabel].filter(Boolean).map(x=>`<span>${esc(x)}</span>`).join("")+(streamLinks.length?`<span>Onde procurar: ${streamLinks.map(x=>`<a href="${esc(x.url)}" target="_blank" rel="noreferrer" style="color:#c4b5ef">${esc(x.site)}</a>`).join(" · ")}</span>`:"<span>Streaming: confirme a disponibilidade na sua região.</span>");$("#detail-description").textContent=a.description||"Sinopse ainda não disponível no catálogo.";renderDetailEpisodes(a);if(!Array.isArray(a.episodes)||!a.episodes.length||a.episodeCatalogVersion!==6||(a.key==="horimiya"&&(!Array.isArray(a.seasons)||a.seasons.length<2)))loadEpisodeCatalog(a);$("#detail-status").textContent=a.watched?"Marcar como não assistido":"Marcar como assistido";const watch=$("#detail-watch");watch.href=a.watchUrl||"#";watch.hidden=!a.watchUrl;$("#detail-watch-config").hidden=!!a.watchUrl;$("#detail-anilist").href=a.url;$("#modal").hidden=false;document.body.style.overflow="hidden"}
 function closeDetail(){$("#modal").hidden=true;document.body.style.overflow="";activeDetail=null}
 $("#grid").addEventListener("click",e=>{if(e.target.closest("[data-watch-link]"))return;const btn=e.target.closest("[data-toggle]");if(btn){e.stopPropagation();toggle(btn.dataset.toggle);return}const card=e.target.closest("[data-key]");if(card)openDetail(catalog.find(a=>a.key===card.dataset.key))});
 $("#grid").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches("[data-key]"))openDetail(catalog.find(a=>a.key===e.target.dataset.key))});
@@ -125,7 +135,7 @@ function renderDetailEpisodes(a){
   heading.innerHTML='<div><span class="eyebrow">EPISÓDIOS</span><h3>Escolha onde continuar</h3></div><div class="episode-heading-tools"><span id="detail-episode-count">'+total+' episódios · '+seasons.length+' temporada(s)</span><label class="sr-only" for="episode-season-select">Selecionar temporada</label><select id="episode-season-select" aria-label="Selecionar temporada">'+seasons.map((x,i)=>'<option value="'+i+'" '+(i===selectedEpisodeSeason?'selected':'')+'>'+esc(x.title||("Temporada "+(i+1)))+'</option>').join("")+'</select></div>';
  }
  box.classList.add("episode-grid");
- box.innerHTML=(season.episodes||[]).map((ep,i)=>'<article class="episode-card"><div class="episode-art">'+(ep.image?'<img src="'+esc(ep.image)+'" alt="Capa de '+esc(ep.name)+'" loading="lazy">':'<div class="episode-art-placeholder">EP '+String(i+1).padStart(2,"0")+'</div>')+'</div><div class="episode-card-info"><b>'+esc(ep.name||("Episódio "+String(i+1).padStart(2,"0")))+'</b><p class="episode-description">'+esc(ep.description||"Sinopse não disponível.")+'</p><a '+(ep.url?'href="'+esc(ep.url)+'" target="_blank" rel="noopener noreferrer"':'aria-disabled="true"')+' class="episode-watch '+(!ep.url?'disabled':'')+'">▶ '+(ep.url?'Assistir episódio':'URL não configurada')+'</a></div></article>').join("");
+ box.innerHTML=(season.episodes||[]).map((ep,i)=>'<article class="episode-card"><div class="episode-art">'+(ep.image?'<img src="'+esc(ep.image)+'" alt="Capa de '+esc(ep.name)+'" loading="lazy">':'<div class="episode-art-placeholder">EP '+String(i+1).padStart(2,"0")+'</div>')+'</div><div class="episode-card-info"><b>'+"EP "+String(ep.number||i+1)+" - "+esc(ep.name||("Episódio "+String(i+1).padStart(2,"0")))+'</b><p class="episode-description">'+esc(ep.description||"Sinopse não disponível.")+'</p><a '+(ep.url?'href="'+esc(ep.url)+'" target="_blank" rel="noopener noreferrer"':'aria-disabled="true"')+' class="episode-watch '+(!ep.url?'disabled':'')+'">▶ '+(ep.url?'Assistir episódio':'URL não configurada')+'</a></div></article>').join("");
  $("#episode-season-select").addEventListener("change",e=>{selectedEpisodeSeason=Number(e.target.value)||0;renderDetailEpisodes(a)});
 }
 $("#episode-add").addEventListener("click",()=>{const name=$("#episode-name").value.trim(),url=safeUrl($("#episode-url").value),image=safeUrl($("#episode-image").value);if(!name){alert("Informe o nome do episódio.");$("#episode-name").focus();return}if(!url){alert("Informe uma URL válida para assistir ao episódio.");$("#episode-url").focus();return}episodeDraft.push({name,url,image});$("#episode-name").value="";$("#episode-url").value="";$("#episode-image").value="";renderEpisodeManager()});
