@@ -102,7 +102,8 @@ function renderManager(){const box=$("#manager-list");$("#manager-total").textCo
 
 function renderEpisodeManager(){const box=$("#episode-manager-list");if(!box)return;box.innerHTML=episodeDraft.map((ep,i)=>'<div class="episode-manager-row episode-edit-row"><span>'+String(i+1).padStart(2,"0")+'</span><div class="episode-edit-main"><b>'+esc(ep.name)+'</b><small>'+esc(ep.description||"Sinopse não disponível.")+'</small><input type="url" data-episode-url-index="'+i+'" value="'+esc(ep.url||"")+'" placeholder="Cole aqui a URL para assistir este episódio"><small>'+(ep.image?'Capa carregada automaticamente':'Capa indisponível')+'</small></div><button type="button" data-episode-remove="'+i+'" class="danger-btn">Remover</button></div>').join("")||'<p class="episode-empty">Os episódios serão carregados automaticamente ao abrir os detalhes do anime.</p>'}
 let selectedEpisodeSeason=0;
-let selectedEpisodeSeason=0;
+// selectedEpisodeSeason is declared above.
+
 function renderDetailEpisodes(a){
  const section=$("#detail-episodes-section"),box=$("#detail-episodes");
  const seasons=Array.isArray(a.seasons)&&a.seasons.length?a.seasons:[{number:1,title:"Temporada 1",episodes:Array.isArray(a.episodes)?a.episodes:[]}];
