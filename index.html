@@ -39,12 +39,31 @@
   <article class="stat-card"><div class="stat-icon blue">◷</div><div><strong id="pending">8</strong><small>NA SUA FILA</small></div><span class="stat-foot">PRÓXIMAS HISTÓRIAS</span></article>
   <article class="stat-card"><div class="stat-icon amber">★</div><div><strong id="mean-score">—</strong><small>NOTA MÉDIA ANILIST</small></div><span class="stat-foot">AVALIAÇÃO COMUNIDADE</span></article>
  </section>
- <section class="section-head" id="biblioteca"><div><div class="eyebrow"><span class="eyebrow-line"></span> SEU ACERVO</div><h2>Minha biblioteca</h2><p>Todos os seus títulos, organizados em um só lugar.</p></div><div class="section-count"><b id="visible-count">11</b><span> TÍTULOS</span></div></section>
+ <section class="section-head" id="biblioteca"><div><div class="eyebrow"><span class="eyebrow-line"></span> SEU ACERVO</div><h2>Minha biblioteca</h2><p>Todos os seus títulos, organizados em um só lugar.</p></div><div class="section-tools"><div class="section-count"><b id="visible-count">11</b><span> TÍTULOS</span></div><button class="manage-open" id="manage-open" type="button">⚙ Gerenciar coleção</button></div></section>
  <section class="toolbar"><label class="searchbox"><span>⌕</span><input id="search" type="search" placeholder="Buscar por título, gênero ou estúdio..." autocomplete="off"><kbd>⌘ K</kbd></label><div class="filter-wrap"><button class="filter-btn selected" data-filter="all">Todos <span id="all-count">11</span></button><button class="filter-btn" data-filter="completed">Assistidos</button><button class="filter-btn" data-filter="watching">Quero assistir</button><button class="filter-btn" data-filter="movie">Filmes</button></div><select id="sort" aria-label="Ordenar coleção"><option value="default">Ordem da lista</option><option value="score">Melhor avaliados</option><option value="title">Título A–Z</option><option value="year">Mais recentes</option></select></section>
  <section class="anime-grid" id="grid"><div class="loading-state"><span class="spinner"></span><b>Preparando sua biblioteca...</b><small>Buscando capas e informações atualizadas</small></div></section>
  <section class="source-note"><span>ⓘ</span><p>Informações editoriais, notas, gêneros e imagens carregadas do <a href="https://anilist.co" target="_blank" rel="noreferrer">AniList</a>. A disponibilidade de dublagem e legendas em português varia por plataforma e região e deve ser confirmada no serviço de streaming.</p></section>
  <footer><span>✦ ANIME<span class="accent">VAULT</span></span><span>FEITO PARA SUA PRÓPRIA JORNADA.</span><a href="https://github.com/mmp7065/AnimeVault">CÓDIGO-FONTE ↗</a></footer>
 </main>
 <div class="modal-backdrop" id="modal" hidden><article class="detail-modal" role="dialog" aria-modal="true" aria-labelledby="detail-title"><button class="modal-close" id="modal-close" aria-label="Fechar">×</button><div class="detail-banner" id="detail-banner"></div><div class="detail-body"><div class="detail-poster-wrap"><img id="detail-cover" alt=""></div><div class="detail-info"><div class="eyebrow"><span class="eyebrow-line"></span><span id="detail-format">ANIME</span></div><h2 id="detail-title"></h2><div class="detail-tags" id="detail-tags"></div><div class="detail-facts" id="detail-facts"></div><p id="detail-description"></p><div class="detail-actions"><button class="primary-btn" id="detail-status">Marcar como assistido</button><a class="outline-btn" id="detail-anilist" target="_blank" rel="noreferrer">Ver no AniList ↗</a></div></div></div></article></div>
+
+<div class="manager-backdrop" id="manager" hidden>
+<section class="manager-panel" role="dialog" aria-modal="true" aria-labelledby="manager-title">
+<header class="manager-header"><div><div class="eyebrow"><span class="eyebrow-line"></span> CONTROLE DA BIBLIOTECA</div><h2 id="manager-title">Gerenciar animes</h2><p>Adicione títulos ou atualize os dados da sua coleção.</p></div><button class="modal-close" id="manager-close" type="button" aria-label="Fechar">×</button></header>
+<div class="manager-layout">
+<form id="anime-form" class="anime-form">
+<input type="hidden" id="edit-key">
+<label>Título do anime<input id="form-title" required maxlength="100" placeholder="Ex.: Frieren: Beyond Journey's End"></label>
+<div class="form-row"><label>Formato<select id="form-format"><option value="TV">Série</option><option value="MOVIE">Filme</option><option value="OVA">OVA / Especial</option></select></label><label>Ano<input id="form-year" type="number" min="1900" max="2100" placeholder="2026"></label></div>
+<div class="form-row"><label>Episódios / duração<input id="form-episodes" maxlength="70" placeholder="Ex.: 28 episódios"></label><label>Estúdio<input id="form-studio" maxlength="80" placeholder="Ex.: Madhouse"></label></div>
+<label>URL da capa<input id="form-cover" type="url" placeholder="https://..."></label>
+<label>URL do banner<input id="form-banner" type="url" placeholder="https://..."></label>
+<label>Sinopse<textarea id="form-description" rows="3" maxlength="1200" placeholder="Resumo do anime..."></textarea></label>
+<label class="form-check"><input id="form-watched" type="checkbox"> Já assisti este anime</label>
+<div class="form-actions"><button class="primary-btn" id="form-submit" type="submit">Adicionar à biblioteca</button><button class="outline-btn" id="form-reset" type="button">Limpar</button></div>
+<p class="form-hint" id="form-hint">Ao adicionar, o AnimeVault tentará encontrar capa, nota e gêneros no AniList.</p>
+</form>
+<div class="manager-list-wrap"><div class="manager-list-head"><b>Seus títulos</b><span id="manager-total">0 títulos</span></div><div class="manager-list" id="manager-list"></div></div>
+</div></section></div>
 <script src="assets/js/app.js"></script>
 </body></html>
