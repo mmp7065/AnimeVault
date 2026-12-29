@@ -39,14 +39,40 @@ async function loadEpisodeCatalog(anime){
  const query=episodeSourceNames[anime.key]||anime.title;
  box.innerHTML='<p class="episode-loading">Carregando catálogo de episódios...</p>';
  $("#detail-episode-count").textContent="Buscando";
- const timeoutFetch=async(url,ms=12000)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{return await fetch(url,{signal:c.signal,cache:"no-store"})}finally{clearTimeout(t)}};
- const showError=msg=>{if(activeDetail?.key!==anime.key)return;$("#detail-episode-count").textContent="Falha na busca";box.innerHTML='<p class="episode-loading">'+esc(msg)+' <button type="button" id="retry-episodes">Tentar novamente</button></p>';$("#retry-episodes")?.addEventListener("click",()=>loadEpisodeCatalog(anime))};
+ const api="https://api.tenrai.org/v1";
+ const request=async(url)=>{
+  let lastError;
+  for(let attempt=0;attempt<3;attempt++){
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),25000);
+   try{
+    const response=await fetch(url,{signal:controller.signal,cache:"default"});
+    if(response.status===429){
+     const wait=Math.min(15000,Math.max(1500,Number(response.headers.get("Retry-After"))*1000||3000));
+     await new Promise(resolve=>setTimeout(resolve,wait));
+     lastError=new Error("Limite temporário de consultas. Tentando novamente...");
+     continue;
+    }
+    if(!response.ok)throw new Error("Catálogo respondeu HTTP "+response.status+".");
+    return await response.json();
+   }catch(error){
+    lastError=error;
+    if(error.name==="AbortError")lastError=new Error("A fonte de episódios demorou a responder.");
+    if(attempt<2)await new Promise(resolve=>setTimeout(resolve,1200*(attempt+1)));
+   }finally{clearTimeout(timer)}
+  }
+  throw lastError||new Error("Não foi possível consultar o catálogo.");
+ };
+ const showError=msg=>{
+  if(activeDetail?.key!==anime.key)return;
+  $("#detail-episode-count").textContent="Falha na busca";
+  box.innerHTML='<p class="episode-loading">'+esc(msg)+' <button type="button" id="retry-episodes">Tentar novamente</button></p>';
+  $("#retry-episodes")?.addEventListener("click",()=>loadEpisodeCatalog(anime));
+ };
  try{
   const norm=v=>String(v||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"");
   const q=norm(query);
-  const r=await timeoutFetch("https://api.jikan.moe/v4/anime?q="+encodeURIComponent(query)+"&limit=15&sfw=true");
-  if(!r.ok)throw new Error("Catálogo indisponível (HTTP "+r.status+").");
-  const d=await r.json(),items=d.data||[];
+  const result=await request(api+"/anime?q="+encodeURIComponent(query)+"&limit=15&sfw");
+  const items=result.data||[];
   const match=items.find(x=>[x.title,x.title_english,x.title_japanese,...(x.title_synonyms||[])].some(v=>norm(v)===q))||items[0];
   if(!match)throw new Error("Anime não encontrado na fonte de episódios.");
   let episodes=[];
@@ -54,22 +80,33 @@ async function loadEpisodeCatalog(anime){
    episodes=[{number:1,name:anime.title+" — Filme completo",description:match.synopsis||anime.description||"Sinopse não disponível.",image:match.images?.jpg?.large_image_url||anime.cover||"",url:""}];
   }else{
    let page=1,more=true;
-   while(more&&page<=10){
-    const er=await timeoutFetch("https://api.jikan.moe/v4/anime/"+match.mal_id+"/episodes?page="+page);
-    if(!er.ok)throw new Error("Falha ao buscar episódios (HTTP "+er.status+").");
-    const ed=await er.json();
-    episodes.push(...(ed.data||[]).map(ep=>({number:Number(ep.episode)||null,name:ep.title||("Episódio "+ep.episode),description:ep.synopsis||"Sinopse não disponível na fonte.",image:ep.images?.jpg?.image_url||ep.images?.jpg?.small_image_url||anime.cover||"",url:""})));
-    more=!!ed.pagination?.has_next_page;page++;
-    if(more)await new Promise(resolve=>setTimeout(resolve,1200));
+   while(more&&page<=50){
+    const resultPage=await request(api+"/anime/"+match.mal_id+"/episodes?page="+page);
+    episodes.push(...(resultPage.data||[]).map(ep=>({
+     number:Number(ep.mal_id)||null,
+     name:ep.title||("Episódio "+ep.mal_id),
+     description:ep.synopsis||"Sinopse não disponível na fonte.",
+     image:ep.images?.jpg?.image_url||anime.cover||"",
+     url:""
+    })));
+    more=!!resultPage.pagination?.has_next_page;
+    page++;
+    if(more)await new Promise(resolve=>setTimeout(resolve,1300));
    }
   }
   if(!episodes.length)throw new Error("A fonte não retornou episódios para este anime.");
   const previous=Array.isArray(anime.episodes)?anime.episodes:[];
   const byNo=new Map(previous.map((ep,i)=>[Number(ep.number||i+1),ep]));
-  anime.episodes=episodes.map((ep,i)=>{const old=byNo.get(Number(ep.number||i+1))||{};return {...ep,url:old.url||"",name:old.name||ep.name,description:old.description||ep.description,image:old.image||ep.image}});
+  anime.episodes=episodes.map((ep,i)=>{
+   const old=byNo.get(Number(ep.number||i+1))||{};
+   return {...ep,url:old.url||"",name:old.name||ep.name,description:old.description||ep.description,image:old.image||ep.image};
+  });
   anime.episodesLoading=false;episodeCache.add(anime.key);persist();
   if(activeDetail?.key===anime.key)renderDetailEpisodes(anime);
- }catch(e){anime.episodesLoading=false;showError(e.name==="AbortError"?"A consulta demorou demais. Verifique a conexão e tente novamente.":e.message||"Erro ao carregar episódios.");}
+ }catch(error){
+  anime.episodesLoading=false;
+  showError(error.message||"Erro ao carregar episódios. Tente novamente.");
+ }
 }
 
 function openDetail(a){activeDetail=a;$("#detail-title").textContent=a.title;$("#detail-format").textContent=a.format==="MOVIE"?"FILME":a.format==="OVA"?"OVA / ESPECIAL":"SÉRIE DE ANIME";$("#detail-cover").src=a.cover||"";$("#detail-cover").alt="Capa de "+a.title;$("#detail-banner").style.backgroundImage=a.banner?`url("${a.banner}")`:"linear-gradient(130deg,#43365f,#17263d)";$("#detail-tags").innerHTML=a.genres.map(g=>`<span class="genre">${esc(g)}</span>`).join("");const streamLinks=(a.externalLinks||[]).filter(x=>x.type==="STREAMING");$("#detail-facts").innerHTML=[a.score?"★ "+(a.score/10).toFixed(1)+"/10":null,a.year,a.studio,a.episodesLabel].filter(Boolean).map(x=>`<span>${esc(x)}</span>`).join("")+(streamLinks.length?`<span>Onde procurar: ${streamLinks.map(x=>`<a href="${esc(x.url)}" target="_blank" rel="noreferrer" style="color:#c4b5ef">${esc(x.site)}</a>`).join(" · ")}</span>`:"<span>Streaming: confirme a disponibilidade na sua região.</span>");$("#detail-description").textContent=a.description||"Sinopse ainda não disponível no catálogo.";renderDetailEpisodes(a);if(!Array.isArray(a.episodes)||!a.episodes.length)loadEpisodeCatalog(a);$("#detail-status").textContent=a.watched?"Marcar como não assistido":"Marcar como assistido";const watch=$("#detail-watch");watch.href=a.watchUrl||"#";watch.hidden=!a.watchUrl;$("#detail-watch-config").hidden=!!a.watchUrl;$("#detail-anilist").href=a.url;$("#modal").hidden=false;document.body.style.overflow="hidden"}
