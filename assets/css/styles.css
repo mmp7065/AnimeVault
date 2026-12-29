@@ -85,3 +85,13 @@ button:disabled{opacity:.65;cursor:wait}
 .episode-season-picker select{min-width:220px;max-width:100%;padding:10px 38px 10px 12px;border:1px solid var(--line,#34364a);border-radius:9px;background:#171827;color:var(--text,#f4f2ff);font:inherit}
 .episode-season-picker span{margin-left:auto;color:var(--muted,#aaa);font-size:.8rem}
 @media(max-width:560px){.episode-season-picker{align-items:stretch;flex-direction:column}.episode-season-picker select{width:100%}.episode-season-picker span{margin-left:0}}
+
+
+/* Episode detail: selector lives in the heading, grid uses the full content width. */
+#detail-episodes-section>.episode-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;width:100%;box-sizing:border-box}
+#detail-episodes-section .episode-heading-tools{display:flex;align-items:center;justify-content:flex-end;gap:12px;min-width:0}
+#detail-episodes-section #detail-episode-count{white-space:nowrap;font-size:12px}
+#detail-episodes-section #episode-season-select{min-width:190px;max-width:240px;padding:9px 34px 9px 11px;border:1px solid var(--line,#34364a);border-radius:9px;background:#171827;color:var(--text,#f4f2ff);font:inherit}
+#detail-episodes-section #detail-episodes.episode-grid{display:grid;width:100%;box-sizing:border-box;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding:0 27px 28px;margin:4px 0 0}
+@media(max-width:650px){#detail-episodes-section>.episode-heading{align-items:flex-start;flex-direction:column}#detail-episodes-section .episode-heading-tools{width:100%;justify-content:space-between;flex-wrap:wrap}#detail-episodes-section #detail-episodes.episode-grid{grid-template-columns:repeat(2,minmax(0,1fr));padding:0 16px 18px}}
+@media(max-width:380px){#detail-episodes-section #detail-episodes.episode-grid{grid-template-columns:1fr}}
