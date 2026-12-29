@@ -14,7 +14,7 @@ const initial=[
  {key:"kon",search:"K-ON!",title:"K-ON!",watched:false,episodesLabel:"39 episódios · 2 temporadas",format:"TV",statusNote:"Série e especiais relacionados"}
 ];
 const aliases={
- horimiya:"Horimiya",fragrant:"The Fragrant Flower Blooms with Dignity",yourname:"Your Name",dressup:"My Dress-Up Darling",komi:"Komi Can't Communicate",given:"Given",silent:"A Silent Voice",weathering:"Weathering with You",monster:"My Little Monster",beastars:"BEASTARS",vinland:"Vinland Saga"
+ horimiya:"Horimiya",fragrant:"The Fragrant Flower Blooms with Dignity",yourname:"Your Name",dressup:"My Dress-Up Darling",komi:"Komi Can't Communicate",given:"Given",silent:"A Silent Voice",weathering:"Weathering with You",monster:"My Little Monster",beastars:"BEASTARS",vinland:"Vinland Saga",kon:"K-ON!"
 };
 let catalog=initial.map(x=>({...x,score:null,genres:[],year:null,studio:"",cover:"",banner:"",description:"",url:"https://anilist.co"}));
 let currentFilter="all",genreFilter="",activeDetail=null;
