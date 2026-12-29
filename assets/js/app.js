@@ -32,6 +32,24 @@ function toggle(key){const a=catalog.find(x=>x.key===key);if(!a)return;a.watched
 
 const episodeSourceNames={horimiya:"Horimiya",fragrant:"Kaoru Hana wa Rin to Saku",yourname:"Kimi no Na wa.",dressup:"Sono Bisque Doll wa Koi wo Suru",komi:"Komi-san wa, Komyushou desu.",given:"Given",silent:"Koe no Katachi",weathering:"Tenki no Ko",monster:"Tonari no Kaibutsu-kun",beastars:"BEASTARS",vinland:"VINLAND SAGA",kon:"K-ON!"};
 const episodeCache=new Set();
+async function translateEpisodeTitles(titles){
+ const out=new Array(titles.length);
+ for(let start=0;start<titles.length;start+=5){
+  const batch=titles.slice(start,start+5);
+  await Promise.all(batch.map(async(title,j)=>{
+   if(!title){out[start+j]="";return}
+   try{
+    const url="https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=pt&dt=t&q="+encodeURIComponent(title);
+    const response=await fetch(url);
+    if(!response.ok)throw new Error("translation unavailable");
+    const data=await response.json();
+    const value=(data[0]||[]).map(part=>part?.[0]||"").join("").trim();
+    out[start+j]=value||title;
+   }catch{out[start+j]=title}
+  }));
+ }
+ return out;
+}
 async function loadEpisodeCatalog(anime){
  if(!anime||anime.episodesLoading)return;
  anime.episodesLoading=true;
@@ -75,38 +93,38 @@ async function loadEpisodeCatalog(anime){
    const oldSeason=oldBySeason.get(si+1)||{};
    const oldEpisodes=Array.isArray(oldSeason.episodes)?oldSeason.episodes:[];
    const oldByNo=new Map(oldEpisodes.map((x,i)=>[Number(x.number||i+1),x]));
-   // Títulos PT-BR confirmados em páginas oficiais da Crunchyroll.
-   // Quando não houver título oficial localizado, manter o título original do catálogo;
-   // nunca substituir por tradução automática ou inventada.
+   // Títulos oficiais PT-BR confirmados em páginas da Crunchyroll.
+   // Os demais são traduzidos automaticamente para PT-BR e identificados pela origem.
    const officialPtTitles={
     horimiya:{
      main:["Uma Pequena Casualidade","O Seu Outro Lado"],
      piece:["Excursão escolar","Aula de culinária"]
     },
     dressup:{
-     main:["Alguém que vive no lado oposto do mesmo mundo que o meu","Quer começar a fazer isso logo?","Então, vamos sair?","Isso é da sua namorada?","O decote é o que importa mais, certo?"]
+     main:["Alguém que vive no lado oposto do mesmo mundo que o meu","Quer começar a fazer isso logo?","Então, vamos sair?","Isso é da sua namorada?","O decote é o que importa mais, certo?","É sério?!","Ai, um encontro com a pessoa que eu gosto!","Aprendendo sobre iluminação","Dá para encontrar várias coisas em uma foto","Todos têm seus problemas","Estou em um motel neste momento","Essa boneca de porcelana se apaixonou"]
     },
+    given:{main:["","","","","","","","","História de um Inverno"]},
     vinland:{
      main:["Qualquer lugar, menos aqui","Espada"],
      sequel:["Escravo","A Fazenda de Ketil"]
     }
    };
-   const originalTitles=raw.map(ep=>String(ep.title||"").trim());
    const verifiedTitles=officialPtTitles[anime.key]?.[entry.kind==="piece"?"piece":entry.kind==="sequel"?"sequel":"main"]||[];
+   const translated=await translateEpisodeTitles(raw.map(ep=>String(ep.title||"").trim()));
    const eps=raw.map((ep,i)=>{
     const old=oldByNo.get(i+1)||{};
     const officialName=verifiedTitles[i]||"";
-    const fallback=originalTitles[i]||("Episódio "+String(i+1).padStart(2,"0"));
-    return {number:i+1,name:officialName||fallback,originalTitle:ep.title||"",description:ep.synopsis||"Sinopse não disponível no catálogo.",image:ep.images?.jpg?.image_url||anime.cover||"",url:old.url||""};
+    const automaticName=translated[i]||String(ep.title||"Episódio "+String(i+1).padStart(2,"0"));
+    return {number:i+1,name:officialName||automaticName,titleSource:officialName?"oficial":"automática",originalTitle:ep.title||"",description:ep.synopsis||"Sinopse não disponível no catálogo.",image:ep.images?.jpg?.image_url||anime.cover||"",url:old.url||""};
    });
    if(eps.length)seasons.push({number:si+1,title:anime.key==="horimiya"?(entry.kind==="piece"?"Horimiya: The Missing Pieces — Temporada 2":"Horimiya — Temporada 1"):"Temporada "+(si+1),sourceTitle:entry.title,animeId:entry.id,episodes:eps});
   }
   if(!seasons.length)throw new Error("Nenhuma temporada com episódios foi encontrada.");
-  anime.seasons=seasons;anime.episodes=seasons.flatMap(x=>x.episodes);anime.episodeCatalogVersion=6;anime.episodesLoading=false;persist();
+  anime.seasons=seasons;anime.episodes=seasons.flatMap(x=>x.episodes);anime.episodeCatalogVersion=7;anime.episodesLoading=false;persist();
   if(activeDetail?.key===anime.key)renderDetailEpisodes(anime);
  }catch(e){fail(e.name==="AbortError"?"A consulta demorou demais. Tente novamente.":e.message||"Falha ao carregar episódios.") }
 }
-function openDetail(a){selectedEpisodeSeason=0;activeDetail=a;$("#detail-title").textContent=a.title;$("#detail-format").textContent=a.format==="MOVIE"?"FILME":a.format==="OVA"?"OVA / ESPECIAL":"SÉRIE DE ANIME";$("#detail-cover").src=a.cover||"";$("#detail-cover").alt="Capa de "+a.title;$("#detail-banner").style.backgroundImage=a.banner?`url("${a.banner}")`:"linear-gradient(130deg,#43365f,#17263d)";$("#detail-tags").innerHTML=a.genres.map(g=>`<span class="genre">${esc(g)}</span>`).join("");const streamLinks=(a.externalLinks||[]).filter(x=>x.type==="STREAMING");$("#detail-facts").innerHTML=[a.score?"★ "+(a.score/10).toFixed(1)+"/10":null,a.year,a.studio,a.episodesLabel].filter(Boolean).map(x=>`<span>${esc(x)}</span>`).join("")+(streamLinks.length?`<span>Onde procurar: ${streamLinks.map(x=>`<a href="${esc(x.url)}" target="_blank" rel="noreferrer" style="color:#c4b5ef">${esc(x.site)}</a>`).join(" · ")}</span>`:"<span>Streaming: confirme a disponibilidade na sua região.</span>");$("#detail-description").textContent=a.description||"Sinopse ainda não disponível no catálogo.";renderDetailEpisodes(a);if(!Array.isArray(a.episodes)||!a.episodes.length||a.episodeCatalogVersion!==6||(a.key==="horimiya"&&(!Array.isArray(a.seasons)||a.seasons.length<2)))loadEpisodeCatalog(a);$("#detail-status").textContent=a.watched?"Marcar como não assistido":"Marcar como assistido";const watch=$("#detail-watch");watch.href=a.watchUrl||"#";watch.hidden=!a.watchUrl;$("#detail-watch-config").hidden=!!a.watchUrl;$("#detail-anilist").href=a.url;$("#modal").hidden=false;document.body.style.overflow="hidden"}
+function openDetail(a){selectedEpisodeSeason=0;activeDetail=a;$("#detail-title").textContent=a.title;$("#detail-format").textContent=a.format==="MOVIE"?"FILME":a.format==="OVA"?"OVA / ESPECIAL":"SÉRIE DE ANIME";$("#detail-cover").src=a.cover||"";$("#detail-cover").alt="Capa de "+a.title;$("#detail-banner").style.backgroundImage=a.banner?`url("${a.banner}")`:"linear-gradient(130deg,#43365f,#17263d)";$("#detail-tags").innerHTML=a.genres.map(g=>`<span class="genre">${esc(g)}</span>`).join("");const streamLinks=(a.externalLinks||[]).filter(x=>x.type==="STREAMING");$("#detail-facts").innerHTML=[a.score?"★ "+(a.score/10).toFixed(1)+"/10":null,a.year,a.studio,a.episodesLabel].filter(Boolean).map(x=>`<span>${esc(x)}</span>`).join("")+(streamLinks.length?`<span>Onde procurar: ${streamLinks.map(x=>`<a href="${esc(x.url)}" target="_blank" rel="noreferrer" style="color:#c4b5ef">${esc(x.site)}</a>`).join(" · ")}</span>`:"<span>Streaming: confirme a disponibilidade na sua região.</span>");$("#detail-description").textContent=a.description||"Sinopse ainda não disponível no catálogo.";renderDetailEpisodes(a);if(!Array.isArray(a.episodes)||!a.episodes.length||a.episodeCatalogVersion!==7||(a.key==="horimiya"&&(!Array.isArray(a.seasons)||a.seasons.length<2)))loadEpisodeCatalog(a);$("#detail-status").textContent=a.watched?"Marcar como não assistido":"Marcar como assistido";const watch=$("#detail-watch");watch.href=a.watchUrl||"#";watch.hidden=!a.watchUrl;$("#detail-watch-config").hidden=!!a.watchUrl;$("#detail-anilist").href=a.url;$("#modal").hidden=false;document.body.style.overflow="hidden"}
 function closeDetail(){$("#modal").hidden=true;document.body.style.overflow="";activeDetail=null}
 $("#grid").addEventListener("click",e=>{if(e.target.closest("[data-watch-link]"))return;const btn=e.target.closest("[data-toggle]");if(btn){e.stopPropagation();toggle(btn.dataset.toggle);return}const card=e.target.closest("[data-key]");if(card)openDetail(catalog.find(a=>a.key===card.dataset.key))});
 $("#grid").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches("[data-key]"))openDetail(catalog.find(a=>a.key===e.target.dataset.key))});
