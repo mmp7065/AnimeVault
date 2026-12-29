@@ -1,17 +1,24 @@
 # AnimeVault
 
-Protótipo inicial dark para uma biblioteca pessoal.
+Biblioteca pessoal de animes, com interface escura e layout responsivo. Não exige conta, login, servidor ou configuração de chaves.
+
+## Publicar
+O site é estático e pode ser publicado diretamente pelo GitHub Pages:
+1. Abra **Settings → Pages** no repositório.
+2. Em **Build and deployment**, selecione **Deploy from a branch**.
+3. Escolha a branch **main** e a pasta **/(root)** e salve.
+4. Aguarde o GitHub publicar o endereço exibido nessa tela.
+
+Também há um workflow em `.github/workflows/pages.yml` para publicação automática pelo GitHub Actions, caso prefira habilitar esse método em Settings → Pages.
+
+## Como os dados são salvos
+O status Assistido/Pendente é salvo no armazenamento local do navegador (`localStorage`). Não há login nem dados enviados a um servidor. O progresso fica neste navegador e dispositivo; limpar os dados do navegador pode apagá-lo e não há sincronização automática entre dispositivos.
 
 ## Arquivos
-- `index.html`: dashboard e coleção.
-- `assets/css/styles.css`: tema e layout responsivo.
-- `assets/js/app.js`: lista inicial e filtros de demonstração.
-- `supabase/schema.sql`: tabelas separadas e RLS para a coleção privada.
+- `index.html`: página principal.
+- `assets/css/styles.css`: tema escuro e layout responsivo.
+- `assets/js/app.js`: coleção, pesquisa, filtros e salvamento local.
+- `supabase/schema.sql`: esquema opcional de banco, não utilizado pelo site estático.
 
-## Executar
-Abra `index.html` no navegador. Neste protótipo, mudanças de status ficam somente na memória da página e são reiniciadas ao recarregar.
-
-## Próxima etapa
-O projeto Supabase AnimeVault já possui a migração inicial de banco. Ative autenticação por e-mail e conecte o frontend usando somente a publishable key. Nunca publique `service_role` ou secret key.
-
-Os dados de idioma e episódios são placeholders a validar por temporada/plataforma antes de uso definitivo.
+## Observação
+Os totais de episódios, situação da história e disponibilidade PT-BR são referências iniciais e devem ser conferidos por temporada/serviço.
