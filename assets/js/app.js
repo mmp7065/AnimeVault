@@ -56,7 +56,7 @@ async function loadEpisodeCatalog(anime){
     if(response.status===429){await new Promise(resolve=>setTimeout(resolve,1200));continue}
     if(!response.ok)throw new Error("Não foi possível carregar a lista de episódios.");
     const data=await response.json();
-    fetched.push(...(data.data||[]).map(ep=>({number:ep.mal_id||ep.episode,name:ep.title||("Episódio "+ep.episode),description:ep.synopsis||"Sinopse não disponibilizada pela fonte.",image:ep.images?.jpg?.image_url||ep.images?.jpg?.small_image_url||anime.cover||"",url:""})));
+    fetched.push(...(data.data||[]).map((ep,i)=>({number:Number(ep.episode)||null,name:ep.title||("Episódio "+ep.episode),description:ep.synopsis||"Sinopse não disponibilizada pela fonte.",image:ep.images?.jpg?.image_url||ep.images?.jpg?.small_image_url||anime.cover||"",url:""})));
     hasNext=!!data.pagination?.has_next_page;page++;
     if(hasNext)await new Promise(resolve=>setTimeout(resolve,400));
    }
