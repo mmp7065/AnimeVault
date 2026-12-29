@@ -33,40 +33,49 @@ function toggle(key){const a=catalog.find(x=>x.key===key);if(!a)return;a.watched
 const episodeSourceNames={horimiya:"Horimiya",fragrant:"Kaoru Hana wa Rin to Saku",yourname:"Kimi no Na wa.",dressup:"Sono Bisque Doll wa Koi wo Suru",komi:"Komi-san wa, Komyushou desu.",given:"Given",silent:"Koe no Katachi",weathering:"Tenki no Ko",monster:"Tonari no Kaibutsu-kun",beastars:"BEASTARS",vinland:"VINLAND SAGA",kon:"K-ON!"};
 const episodeCache=new Set();
 async function loadEpisodeCatalog(anime){
- if(!anime||anime.format==="OVA"||episodeCache.has(anime.key)||anime.episodesLoading)return;
+ if(!anime||episodeCache.has(anime.key)||anime.episodesLoading)return;
  anime.episodesLoading=true;
  const section=$("#detail-episodes-section"),box=$("#detail-episodes");
- section.hidden=false;box.innerHTML='<p class="episode-loading">Buscando títulos, sinopses e imagens dos episódios...</p>';
+ section.hidden=false;$("#detail-episode-count").textContent="Carregando...";
+ box.innerHTML='<p class="episode-loading">Buscando episódios, capas e sinopses...</p>';
  try{
   const query=episodeSourceNames[anime.key]||anime.title;
-  const search=await fetch("https://api.jikan.moe/v4/anime?q="+encodeURIComponent(query)+"&limit=5&sfw=true");
-  if(!search.ok)throw new Error("Catálogo de episódios temporariamente indisponível");
-  const result=await search.json();
-  const candidates=result.data||[];
-  const match=candidates.find(x=>String(x.title||"").toLowerCase()===query.toLowerCase())||candidates[0];
-  if(!match)throw new Error("Não encontrei a ficha de episódios deste título.");
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
+  let search;
+  try{search=await fetch("https://api.jikan.moe/v4/anime?q="+encodeURIComponent(query)+"&limit=10&sfw=true",{signal:controller.signal})}finally{clearTimeout(timer)}
+  if(!search.ok)throw new Error(search.status===429?"O catálogo está recebendo muitas consultas. Aguarde alguns segundos e tente novamente.":"Não foi possível consultar o catálogo de episódios.");
+  const result=await search.json(),candidates=result.data||[];
+  const norm=v=>String(v||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"");
+  const target=norm(query);
+  const match=candidates.find(x=>[x.title,x.title_english,x.title_japanese,...(x.title_synonyms||[])].some(t=>norm(t)===target))||candidates.find(x=>[x.title,x.title_english,...(x.title_synonyms||[])].some(t=>norm(t).includes(target)||target.includes(norm(t))))||candidates[0];
+  if(!match)throw new Error("Não encontrei este anime no catálogo externo.");
   const existing=Array.isArray(anime.episodes)?anime.episodes:[];
   let fetched=[];
   if(match.type==="Movie"||anime.format==="MOVIE"){
-   fetched=[{number:1,name:anime.title+" — Filme completo",description:match.synopsis||anime.description||"Filme completo.",image:match.images?.jpg?.large_image_url||match.images?.jpg?.image_url||anime.cover||"",url:""}];
+   fetched=[{number:1,name:anime.title+" — Filme completo",description:match.synopsis||anime.description||"Sinopse não disponibilizada pela fonte.",image:match.images?.jpg?.large_image_url||match.images?.jpg?.image_url||anime.cover||"",url:""}];
   }else{
    let page=1,hasNext=true;
-   while(hasNext&&page<=5){
+   while(hasNext&&page<=10){
     const response=await fetch("https://api.jikan.moe/v4/anime/"+match.mal_id+"/episodes?page="+page);
-    if(response.status===429){await new Promise(resolve=>setTimeout(resolve,1200));continue}
-    if(!response.ok)throw new Error("Não foi possível carregar a lista de episódios.");
+    if(response.status===429)throw new Error("O catálogo limitou as consultas. Aguarde 30 segundos e tente novamente.");
+    if(!response.ok)throw new Error("Não foi possível carregar os episódios deste anime.");
     const data=await response.json();
-    fetched.push(...(data.data||[]).map((ep,i)=>({number:Number(ep.episode)||null,name:ep.title||("Episódio "+ep.episode),description:ep.synopsis||"Sinopse não disponibilizada pela fonte.",image:ep.images?.jpg?.image_url||ep.images?.jpg?.small_image_url||anime.cover||"",url:""})));
+    fetched.push(...(data.data||[]).map(ep=>({number:Number(ep.episode)||null,name:ep.title||("Episódio "+ep.episode),description:ep.synopsis||"Sinopse não disponibilizada pela fonte.",image:ep.images?.jpg?.image_url||ep.images?.jpg?.small_image_url||anime.cover||"",url:""})));
     hasNext=!!data.pagination?.has_next_page;page++;
-    if(hasNext)await new Promise(resolve=>setTimeout(resolve,400));
+    if(hasNext)await new Promise(resolve=>setTimeout(resolve,1100));
    }
   }
+  if(!fetched.length)throw new Error("A fonte não retornou episódios para este título. Tente novamente mais tarde.");
   const byNumber=new Map(existing.map((ep,i)=>[Number(ep.number||i+1),ep]));
   anime.episodes=fetched.map((ep,i)=>{const old=byNumber.get(Number(ep.number||i+1))||{};return {...ep,url:old.url||"",image:old.image||ep.image,name:old.name||ep.name,description:old.description||ep.description}});
   anime.episodeSource="Jikan / MyAnimeList";
   anime.episodesLoading=false;episodeCache.add(anime.key);persist();
   if(activeDetail?.key===anime.key)renderDetailEpisodes(anime);
- }catch(err){anime.episodesLoading=false;section.hidden=false;box.innerHTML='<p class="episode-loading">'+esc(err.message)+' <button type="button" id="retry-episodes">Tentar novamente</button></p>';$("#retry-episodes")?.addEventListener("click",()=>{anime.episodesLoading=false;loadEpisodeCatalog(anime)})}
+ }catch(err){
+  anime.episodesLoading=false;section.hidden=false;$("#detail-episode-count").textContent="Não carregado";
+  box.innerHTML='<p class="episode-loading">'+esc(err.name==="AbortError"?"A consulta demorou demais. Verifique sua conexão e tente novamente.":err.message)+' <button type="button" id="retry-episodes">Tentar novamente</button></p>';
+  $("#retry-episodes")?.addEventListener("click",()=>loadEpisodeCatalog(anime));
+ }
 }
 
 function openDetail(a){activeDetail=a;$("#detail-title").textContent=a.title;$("#detail-format").textContent=a.format==="MOVIE"?"FILME":a.format==="OVA"?"OVA / ESPECIAL":"SÉRIE DE ANIME";$("#detail-cover").src=a.cover||"";$("#detail-cover").alt="Capa de "+a.title;$("#detail-banner").style.backgroundImage=a.banner?`url("${a.banner}")`:"linear-gradient(130deg,#43365f,#17263d)";$("#detail-tags").innerHTML=a.genres.map(g=>`<span class="genre">${esc(g)}</span>`).join("");const streamLinks=(a.externalLinks||[]).filter(x=>x.type==="STREAMING");$("#detail-facts").innerHTML=[a.score?"★ "+(a.score/10).toFixed(1)+"/10":null,a.year,a.studio,a.episodesLabel].filter(Boolean).map(x=>`<span>${esc(x)}</span>`).join("")+(streamLinks.length?`<span>Onde procurar: ${streamLinks.map(x=>`<a href="${esc(x.url)}" target="_blank" rel="noreferrer" style="color:#c4b5ef">${esc(x.site)}</a>`).join(" · ")}</span>`:"<span>Streaming: confirme a disponibilidade na sua região.</span>");$("#detail-description").textContent=a.description||"Sinopse ainda não disponível no catálogo.";renderDetailEpisodes(a);if(!Array.isArray(a.episodes)||!a.episodes.length)loadEpisodeCatalog(a);$("#detail-status").textContent=a.watched?"Marcar como não assistido":"Marcar como assistido";const watch=$("#detail-watch");watch.href=a.watchUrl||"#";watch.hidden=!a.watchUrl;$("#detail-watch-config").hidden=!!a.watchUrl;$("#detail-anilist").href=a.url;$("#modal").hidden=false;document.body.style.overflow="hidden"}
