@@ -13,7 +13,7 @@ const initial=[
  {key:"vinland",search:"VINLAND SAGA",title:"Vinland Saga",watched:false,episodesLabel:"48 episódios · 2 temporadas",format:"TV",statusNote:"2 temporadas lançadas"},
  {key:"kon",search:"K-ON!",title:"K-ON!",watched:false,episodesLabel:"39 episódios · 2 temporadas",format:"TV",statusNote:"Série e especiais relacionados"}
 ];
-const episodeUrlSlugs={horimiya:"horimiya",fragrant:"the-fragrant-flower-blooms-with-dignity",dressup:"my-dress-up-darling",komi:"komi-cant-communicate",given:"given",monster:"my-little-monster",beastars:"beastars",vinland:"vinland-saga",kon:"k-on"};
+const episodeUrlSlugs={horimiya:"horimiya",fragrant:"the-fragrant-flower-blooms-with-dignity",dressup:"my-dress-up-darling",komi:"komi-can-t-communicate",given:"given",monster:"my-little-monster",beastars:"beastars-o-lobo-bom",vinland:"vinland-saga",kon:"k-on"};
 function episodeWatchUrl(key,n){const slug=episodeUrlSlugs[key];return slug?"https://animesonline11.com/ep/"+slug+"-episodio-"+n+"/":""}
 const aliases={
  horimiya:"Horimiya",fragrant:"The Fragrant Flower Blooms with Dignity",yourname:"Your Name",dressup:"My Dress-Up Darling",komi:"Komi Can't Communicate",given:"Given",silent:"A Silent Voice",weathering:"Weathering with You",monster:"My Little Monster",beastars:"BEASTARS",vinland:"Vinland Saga",kon:"K-ON!"
