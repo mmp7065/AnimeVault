@@ -1,24 +1,33 @@
 # AnimeVault
 
-Biblioteca pessoal de animes, com interface escura e layout responsivo. Não exige conta, login, servidor ou configuração de chaves.
+Biblioteca pessoal de animes com visual dark, capas e banners, catálogo enriquecido, busca, filtros, detalhes e acompanhamento de assistidos.
 
-## Publicar
-O site é estático e pode ser publicado diretamente pelo GitHub Pages:
-1. Abra **Settings → Pages** no repositório.
-2. Em **Build and deployment**, selecione **Deploy from a branch**.
-3. Escolha a branch **main** e a pasta **/(root)** e salve.
-4. Aguarde o GitHub publicar o endereço exibido nessa tela.
+## Sem login e sem backend
+O site é estático. O status dos animes é salvo no `localStorage` do navegador. Não há cadastro, autenticação, banco remoto ou chaves secretas. O progresso fica no dispositivo e navegador utilizados.
 
-Também há um workflow em `.github/workflows/pages.yml` para publicação automática pelo GitHub Actions, caso prefira habilitar esse método em Settings → Pages.
+## Informações e imagens
+O catálogo consulta a API pública GraphQL do [AniList](https://anilist.co) para obter capas, banners, sinopses, gêneros, ano, estúdio, formato e nota da comunidade. O site continua mostrando a lista base se a API estiver indisponível, mas as imagens e os metadados podem não carregar offline. As imagens são servidas pelo CDN do AniList e pertencem aos respectivos titulares.
 
-## Como os dados são salvos
-O status Assistido/Pendente é salvo no armazenamento local do navegador (`localStorage`). Não há login nem dados enviados a um servidor. O progresso fica neste navegador e dispositivo; limpar os dados do navegador pode apagá-lo e não há sincronização automática entre dispositivos.
+Os totais e observações de temporadas exibidos na lista inicial são referências de organização e não substituem a contagem por franquia/temporada do catálogo. A disponibilidade de áudio e legendas PT-BR não é inferida: deve ser confirmada diretamente no serviço de streaming e pode variar por região.
 
-## Arquivos
-- `index.html`: página principal.
-- `assets/css/styles.css`: tema escuro e layout responsivo.
-- `assets/js/app.js`: coleção, pesquisa, filtros e salvamento local.
-- `supabase/schema.sql`: esquema opcional de banco, não utilizado pelo site estático.
+## Publicar no GitHub Pages
+1. Abra **Settings → Pages**.
+2. Em **Build and deployment**, escolha **GitHub Actions**.
+3. Aguarde a execução do workflow `.github/workflows/pages.yml`.
+4. O endereço será `https://mmp7065.github.io/AnimeVault/`.
 
-## Observação
-Os totais de episódios, situação da história e disponibilidade PT-BR são referências iniciais e devem ser conferidos por temporada/serviço.
+## Personalização
+- `index.html`: estrutura da página e modal.
+- `assets/css/styles.css`: identidade visual, cards e responsividade.
+- `assets/js/app.js`: lista pessoal, consulta AniList, filtros, detalhes e salvamento local.
+- `supabase/schema.sql`: esquema antigo opcional; não é usado pelo site pessoal.
+
+## Fontes
+- [AniList](https://anilist.co) — metadados e imagens.
+- [Horimiya](https://anilist.co/anime/124080/)
+- [The Fragrant Flower Blooms with Dignity](https://anilist.co/anime/181444/)
+- [My Dress-Up Darling](https://anilist.co/anime/132405/)
+- [Komi Can't Communicate](https://anilist.co/anime/133965/)
+- [Given](https://anilist.co/anime/108430/)
+- [BEASTARS](https://anilist.co/anime/107430/)
+- [Vinland Saga](https://anilist.co/anime/101348/)
