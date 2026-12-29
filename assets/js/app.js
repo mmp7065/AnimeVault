@@ -75,19 +75,28 @@ async function loadEpisodeCatalog(anime){
    const oldSeason=oldBySeason.get(si+1)||{};
    const oldEpisodes=Array.isArray(oldSeason.episodes)?oldSeason.episodes:[];
    const oldByNo=new Map(oldEpisodes.map((x,i)=>[Number(x.number||i+1),x]));
+   const originalTitles=raw.map(ep=>String(ep.title||"").trim());
+   let translatedTitles=[];
+   try{
+    const batch=originalTitles.map((title,i)=>title||("Episódio "+String(i+1).padStart(2,"0"))).join("\n");
+    const translateUrl="https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=pt&dt=t&q="+encodeURIComponent(batch);
+    const translated=await request(translateUrl);
+    translatedTitles=(translated?.[0]||[]).map(part=>part?.[0]||"").join("").split("\n").map(x=>x.trim());
+   }catch(error){console.warn("Episode title translation unavailable",error)}
    const eps=raw.map((ep,i)=>{
     const old=oldByNo.get(i+1)||{};
-    const ptName=anime.key==="horimiya"&&entry.kind==="main"?["Uma Pequena Casualidade","O Seu Outro Lado","Por Isso Está Tudo Bem","Todo Mundo Ama Alguém","Não Posso Dizer Isso em Voz Alta","Este Verão Vai Ser Quente","Você Está Aqui, Eu Estou Aqui","A Verdade que a Mentira Revela","É Difícil, Mas Não É Impossível","Até que a Neve Derreta","Pode Parecer Ódio","Até Agora e Para Sempre","Eu Te Daria o Céu"][i]:null;
-    return {number:i+1,name:ptName||("Episódio "+String(i+1).padStart(2,"0")),originalTitle:ep.title||"",description:ep.synopsis||"Sinopse não disponível no catálogo.",image:ep.images?.jpg?.image_url||anime.cover||"",url:old.url||""};
+    const translatedName=translatedTitles[i]||"";
+    const fallback=originalTitles[i]||("Episódio "+String(i+1).padStart(2,"0"));
+    return {number:i+1,name:translatedName||fallback,originalTitle:ep.title||"",description:ep.synopsis||"Sinopse não disponível no catálogo.",image:ep.images?.jpg?.image_url||anime.cover||"",url:old.url||""};
    });
    if(eps.length)seasons.push({number:si+1,title:anime.key==="horimiya"?(entry.kind==="piece"?"Horimiya: The Missing Pieces — Temporada 2":"Horimiya — Temporada 1"):"Temporada "+(si+1),sourceTitle:entry.title,animeId:entry.id,episodes:eps});
   }
   if(!seasons.length)throw new Error("Nenhuma temporada com episódios foi encontrada.");
-  anime.seasons=seasons;anime.episodes=seasons.flatMap(x=>x.episodes);anime.episodeCatalogVersion=4;anime.episodesLoading=false;persist();
+  anime.seasons=seasons;anime.episodes=seasons.flatMap(x=>x.episodes);anime.episodeCatalogVersion=5;anime.episodesLoading=false;persist();
   if(activeDetail?.key===anime.key)renderDetailEpisodes(anime);
  }catch(e){fail(e.name==="AbortError"?"A consulta demorou demais. Tente novamente.":e.message||"Falha ao carregar episódios.") }
 }
-function openDetail(a){selectedEpisodeSeason=0;activeDetail=a;$("#detail-title").textContent=a.title;$("#detail-format").textContent=a.format==="MOVIE"?"FILME":a.format==="OVA"?"OVA / ESPECIAL":"SÉRIE DE ANIME";$("#detail-cover").src=a.cover||"";$("#detail-cover").alt="Capa de "+a.title;$("#detail-banner").style.backgroundImage=a.banner?`url("${a.banner}")`:"linear-gradient(130deg,#43365f,#17263d)";$("#detail-tags").innerHTML=a.genres.map(g=>`<span class="genre">${esc(g)}</span>`).join("");const streamLinks=(a.externalLinks||[]).filter(x=>x.type==="STREAMING");$("#detail-facts").innerHTML=[a.score?"★ "+(a.score/10).toFixed(1)+"/10":null,a.year,a.studio,a.episodesLabel].filter(Boolean).map(x=>`<span>${esc(x)}</span>`).join("")+(streamLinks.length?`<span>Onde procurar: ${streamLinks.map(x=>`<a href="${esc(x.url)}" target="_blank" rel="noreferrer" style="color:#c4b5ef">${esc(x.site)}</a>`).join(" · ")}</span>`:"<span>Streaming: confirme a disponibilidade na sua região.</span>");$("#detail-description").textContent=a.description||"Sinopse ainda não disponível no catálogo.";renderDetailEpisodes(a);if(!Array.isArray(a.episodes)||!a.episodes.length||a.episodeCatalogVersion!==4||(a.key==="horimiya"&&(!Array.isArray(a.seasons)||a.seasons.length<2)))loadEpisodeCatalog(a);$("#detail-status").textContent=a.watched?"Marcar como não assistido":"Marcar como assistido";const watch=$("#detail-watch");watch.href=a.watchUrl||"#";watch.hidden=!a.watchUrl;$("#detail-watch-config").hidden=!!a.watchUrl;$("#detail-anilist").href=a.url;$("#modal").hidden=false;document.body.style.overflow="hidden"}
+function openDetail(a){selectedEpisodeSeason=0;activeDetail=a;$("#detail-title").textContent=a.title;$("#detail-format").textContent=a.format==="MOVIE"?"FILME":a.format==="OVA"?"OVA / ESPECIAL":"SÉRIE DE ANIME";$("#detail-cover").src=a.cover||"";$("#detail-cover").alt="Capa de "+a.title;$("#detail-banner").style.backgroundImage=a.banner?`url("${a.banner}")`:"linear-gradient(130deg,#43365f,#17263d)";$("#detail-tags").innerHTML=a.genres.map(g=>`<span class="genre">${esc(g)}</span>`).join("");const streamLinks=(a.externalLinks||[]).filter(x=>x.type==="STREAMING");$("#detail-facts").innerHTML=[a.score?"★ "+(a.score/10).toFixed(1)+"/10":null,a.year,a.studio,a.episodesLabel].filter(Boolean).map(x=>`<span>${esc(x)}</span>`).join("")+(streamLinks.length?`<span>Onde procurar: ${streamLinks.map(x=>`<a href="${esc(x.url)}" target="_blank" rel="noreferrer" style="color:#c4b5ef">${esc(x.site)}</a>`).join(" · ")}</span>`:"<span>Streaming: confirme a disponibilidade na sua região.</span>");$("#detail-description").textContent=a.description||"Sinopse ainda não disponível no catálogo.";renderDetailEpisodes(a);if(!Array.isArray(a.episodes)||!a.episodes.length||a.episodeCatalogVersion!==5||(a.key==="horimiya"&&(!Array.isArray(a.seasons)||a.seasons.length<2)))loadEpisodeCatalog(a);$("#detail-status").textContent=a.watched?"Marcar como não assistido":"Marcar como assistido";const watch=$("#detail-watch");watch.href=a.watchUrl||"#";watch.hidden=!a.watchUrl;$("#detail-watch-config").hidden=!!a.watchUrl;$("#detail-anilist").href=a.url;$("#modal").hidden=false;document.body.style.overflow="hidden"}
 function closeDetail(){$("#modal").hidden=true;document.body.style.overflow="";activeDetail=null}
 $("#grid").addEventListener("click",e=>{if(e.target.closest("[data-watch-link]"))return;const btn=e.target.closest("[data-toggle]");if(btn){e.stopPropagation();toggle(btn.dataset.toggle);return}const card=e.target.closest("[data-key]");if(card)openDetail(catalog.find(a=>a.key===card.dataset.key))});
 $("#grid").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches("[data-key]"))openDetail(catalog.find(a=>a.key===e.target.dataset.key))});
