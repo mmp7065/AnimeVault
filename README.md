@@ -19,7 +19,10 @@ Os totais e observações de temporadas exibidos na lista inicial são referênc
 ## Personalização
 - `index.html`: estrutura da página e modal.
 - `assets/css/styles.css`: identidade visual, cards e responsividade.
-- `assets/js/app.js`: lista pessoal, consulta AniList, filtros, detalhes e salvamento local.
+- `assets/js/app.js`: catálogo, consulta AniList, filtros, detalhes, gerenciamento e salvamento local.
+
+## Gerenciar a coleção
+Use **Gerenciar coleção** na página principal para adicionar, editar ou excluir títulos. Ao adicionar, o site tenta localizar o anime no AniList e preencher capa, nota, gêneros e outros dados. Os campos podem ser ajustados manualmente. As alterações são salvas no armazenamento local do navegador; para manter a mesma coleção em outro navegador ou dispositivo, será necessário exportar/importar dados (sincronização em nuvem não está habilitada).
 - `supabase/schema.sql`: esquema antigo opcional; não é usado pelo site pessoal.
 
 ## Fontes
@@ -29,5 +32,5 @@ Os totais e observações de temporadas exibidos na lista inicial são referênc
 - [My Dress-Up Darling](https://anilist.co/anime/132405/)
 - [Komi Can't Communicate](https://anilist.co/anime/133965/)
 - [Given](https://anilist.co/anime/108430/)
-- [BEASTARS](https://anilist.co/anime/107430/)
+- [BEASTARS](https://anilist.co/anime/107660/)
 - [Vinland Saga](https://anilist.co/anime/101348/)
