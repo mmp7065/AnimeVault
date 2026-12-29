@@ -94,4 +94,24 @@ $("#manage-open").addEventListener("click",openManager);$("#manager-close").addE
 $("#manager-list").addEventListener("click",e=>{const move=e.target.closest("[data-move]");if(move){const i=catalog.findIndex(a=>a.key===move.dataset.key),j=i+(move.dataset.move==="up"?-1:1);if(i<0||j<0||j>=catalog.length)return;[catalog[i],catalog[j]]=[catalog[j],catalog[i]];persist();render();renderManager();return}const edit=e.target.closest("[data-edit]");if(edit){const a=catalog.find(x=>x.key===edit.dataset.edit);if(a)fillAnimeForm(a);return}const del=e.target.closest("[data-delete]");if(del){const a=catalog.find(x=>x.key===del.dataset.delete);if(!a)return;if(!confirm('Excluir "'+a.title+'" da sua biblioteca?'))return;catalog=catalog.filter(x=>x.key!==a.key);if(activeDetail?.key===a.key)closeDetail();persist();render();renderManager();resetAnimeForm()}});
 $("#anime-form").addEventListener("submit",async e=>{e.preventDefault();const title=$("#form-title").value.trim();if(!title)return;const key=$("#edit-key").value;const typedWatchUrl=$("#form-watch-url").value.trim();if(typedWatchUrl&&!safeUrl(typedWatchUrl)){alert("A URL geral para assistir precisa começar com http:// ou https://.");$("#form-watch-url").focus();return}const existing=key?catalog.find(a=>a.key===key):null;if(!existing&&catalog.some(a=>a.title.toLocaleLowerCase()===title.toLocaleLowerCase())){alert("Este anime já está na sua biblioteca.");return}const btn=$("#form-submit");btn.disabled=true;btn.textContent="Salvando...";try{const media=existing?null:await findAniList(title);const base=existing||{};const m=media||{};const newKey=existing?existing.key:"custom-"+(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36));const item={...base,key:newKey,title,search:existing?.search||title,manual:true,format:$("#form-format").value,year:Number($("#form-year").value)||m.seasonYear||null,episodesLabel:$("#form-episodes").value.trim()||(m.episodes?m.episodes+" episódios":""),studio:$("#form-studio").value.trim()||m.studios?.nodes?.[0]?.name||"",cover:safeUrl($("#form-cover").value)||m.coverImage?.extraLarge||m.coverImage?.large||"",banner:safeUrl($("#form-banner").value)||m.bannerImage||"",watchUrl:safeUrl($("#form-watch-url").value),episodes:episodeDraft.map(x=>({...x})),description:$("#form-description").value.trim()||(m.description||"").replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim(),watched:$("#form-watched").checked,score:existing?.score??m.averageScore??null,genres:existing?.genres?.length?existing.genres:(m.genres||[]),url:existing?.url||m.siteUrl||"https://anilist.co",apiId:existing?.apiId||m.id||null,externalLinks:existing?.externalLinks||m.externalLinks||[],statusNote:existing?.statusNote||"Adicionado à sua biblioteca"};if(existing){catalog=catalog.map(a=>a.key===key?item:a)}else{catalog.push(item)}persist();render();renderManager();closeManager();openDetail(item);}catch(err){console.error(err);alert("Não foi possível salvar este anime. Tente novamente.")}finally{btn.disabled=false;btn.textContent=key?"Salvar alterações":"Adicionar à biblioteca"}});
 $("#today").textContent=new Intl.DateTimeFormat("pt-BR",{day:"2-digit",month:"short",year:"numeric"}).format(new Date()).toUpperCase();
-restore();render();loadAniList();
+// Inicialização resiliente: a biblioteca local aparece antes de qualquer consulta externa.
+function startLibrary(){
+ const grid=$("#grid");
+ try{
+  restore();
+  render();
+  // Mesmo se uma API externa travar, nunca deixe a tela presa no estado de carregamento.
+  const fallback=setTimeout(()=>{
+   if(grid?.querySelector(".loading-state")){
+    try{render()}catch(err){console.error("Falha ao desenhar a biblioteca",err);grid.innerHTML='<div class="empty-state"><b>Não foi possível exibir a biblioteca</b><small>Atualize a página para tentar novamente.</small></div>'}
+   }
+  },2500);
+  Promise.resolve(loadAniList()).catch(err=>{
+   console.warn("Atualização online indisponível; mantendo biblioteca local.",err);
+  }).finally(()=>clearTimeout(fallback));
+ }catch(err){
+  console.error("Falha ao iniciar AnimeVault",err);
+  if(grid)grid.innerHTML='<div class="empty-state"><b>Não foi possível iniciar a biblioteca</b><small>Recarregue a página. Seus dados salvos permanecem no navegador.</small></div>';
+ }
+}
+startLibrary();
