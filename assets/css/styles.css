@@ -79,3 +79,9 @@ button:disabled{opacity:.65;cursor:wait}
 @media(max-width:380px){.episode-grid{grid-template-columns:1fr}}
 
 .episode-edit-row{align-items:flex-start}.episode-edit-main{display:flex;flex-direction:column;gap:6px;flex:1;min-width:0}.episode-edit-main small{white-space:normal;line-height:1.45;max-height:4.5em;overflow:auto}.episode-edit-main input{width:100%;box-sizing:border-box;background:#0d0f18;border:1px solid #303448;border-radius:6px;padding:8px;color:#f3f0ff;font:10px 'DM Sans'}.episode-description{font-size:9px;line-height:1.5;color:#aeb1c2;margin:0;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}.episode-loading{grid-column:1/-1;padding:18px;text-align:center;color:#b8b2cb;font-size:11px}.episode-loading button{margin-left:8px;background:#29213f;border:1px solid #51416e;border-radius:5px;color:#e5d9ff;padding:6px 9px;cursor:pointer}
+
+.episode-season-picker{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 20px;padding:13px 15px;border:1px solid var(--line,#292b3a);border-radius:12px;background:rgba(255,255,255,.025)}
+.episode-season-picker label{font-size:.82rem;color:var(--muted,#aaa);font-weight:700}
+.episode-season-picker select{min-width:220px;max-width:100%;padding:10px 38px 10px 12px;border:1px solid var(--line,#34364a);border-radius:9px;background:#171827;color:var(--text,#f4f2ff);font:inherit}
+.episode-season-picker span{margin-left:auto;color:var(--muted,#aaa);font-size:.8rem}
+@media(max-width:560px){.episode-season-picker{align-items:stretch;flex-direction:column}.episode-season-picker select{width:100%}.episode-season-picker span{margin-left:0}}
