@@ -45,3 +45,7 @@ button:disabled{opacity:.65;cursor:wait}
 @media(max-width:430px){.manager-backdrop{padding:7px}.manager-panel{max-height:98vh;padding:14px}.manager-item{gap:6px}.manager-item button{padding:7px 6px}.form-row{gap:7px}}
 
 .order-number{width:18px;flex:none;text-align:center;color:#9d8bc8;font-size:10px;font-weight:800}.order-controls{display:flex;flex-direction:column;gap:3px}.manager-item .order-controls button{padding:3px 7px;font-size:10px;line-height:1.1}.manager-item .order-controls button:disabled{opacity:.25;cursor:not-allowed}
+
+/* Link direto para assistir */
+.card-actions{display:flex;align-items:center;gap:6px}.card-actions .watch-btn{display:inline-flex;align-items:center;white-space:nowrap;text-decoration:none;border:1px solid #3b604f;background:#152a24;color:#8fe2b7;border-radius:5px;padding:5px 7px;font:700 9px "DM Sans"}.card-actions .watch-btn:hover{background:#1c3b30;border-color:#67c99b}.watch-detail{background:linear-gradient(110deg,#23865d,#176447);box-shadow:0 7px 25px #17644733}.watch-detail[hidden],#detail-watch-config[hidden]{display:none}.field-help{font-size:9px;color:#858aa0;font-weight:400;line-height:1.5}
+@media(max-width:480px){.card-actions{gap:4px}.card-actions .watch-btn,.card-foot button{padding:5px;font-size:8px}}
