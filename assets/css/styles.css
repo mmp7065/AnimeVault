@@ -43,3 +43,5 @@ button:disabled{opacity:.65;cursor:wait}
 .manager-item button.danger-btn{background:#2a171d;border-color:#57313b;color:#f1a5ae}
 @media(max-width:760px){.manager-panel{padding:18px}.manager-layout{grid-template-columns:1fr}.manager-list{max-height:300px}.section-tools{align-items:flex-end;gap:9px;flex-direction:column}.manage-open{font-size:9px;padding:8px 9px}}
 @media(max-width:430px){.manager-backdrop{padding:7px}.manager-panel{max-height:98vh;padding:14px}.manager-item{gap:6px}.manager-item button{padding:7px 6px}.form-row{gap:7px}}
+
+.order-number{width:18px;flex:none;text-align:center;color:#9d8bc8;font-size:10px;font-weight:800}.order-controls{display:flex;flex-direction:column;gap:3px}.manager-item .order-controls button{padding:3px 7px;font-size:10px;line-height:1.1}.manager-item .order-controls button:disabled{opacity:.25;cursor:not-allowed}
